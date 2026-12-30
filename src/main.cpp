@@ -1,3 +1,4 @@
+#include <glm/ext/matrix_double4x4.hpp>
 #include <iostream>
 #include <glad/glad.h>
 #include <SDL2/SDL.h>
@@ -6,6 +7,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <format>
 
+#include "rendering/Material.hpp"
 #include "rendering/Shader.hpp"
 #include "rendering/light.hpp"
 #include "rendering/Model.hpp"
@@ -95,16 +97,18 @@ int main() {
     size_t target = 0;
 
     entities.push_back(new F16(tex_cache, glm::dvec3(0, 5.0, 1150.0)));
-    entities.push_back(new GBU31 (tex_cache, glm::dvec3(-4.225f, 5.59f, 1150.95f)));
+    // entities.push_back(new GBU31 (tex_cache, glm::dvec3(-4.225f, 5.59f, 1150.95f)));
     entities.push_back(new GBU31 (tex_cache, glm::dvec3(-3.220f, 5.58f, 1150.29f)));
     entities.push_back(new GBU31 (tex_cache, glm::dvec3( 3.220f, 5.58f, 1150.29f)));
-    entities.push_back(new GBU31 (tex_cache, glm::dvec3( 4.225f, 5.59f, 1150.95f)));
+    // entities.push_back(new GBU31 (tex_cache, glm::dvec3( 4.225f, 5.59f, 1150.95f)));
 
     // entities[0]->getJoints()[1]->connect(entities[1], glm::vec3(0.0f, 0.23f, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
-    entities[0]->getJoints()[2]->connect(entities[2], glm::vec3(0.0f, 0.23f, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
-    entities[0]->getJoints()[6]->connect(entities[3], glm::vec3(0.0f, 0.23f, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
+    // entities[0]->getJoints()[2]->connect(entities[2], glm::vec3(0.0f, 0.23f, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
+    // entities[0]->getJoints()[6]->connect(entities[3], glm::vec3(0.0f, 0.23f, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
     // entities[0]->getJoints()[7]->connect(entities[4], glm::vec3(0.0f, 0.23f, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
 
+    entities[0]->getJoints()[2]->connect(entities[1], glm::vec3(0.0f, 0.23f, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
+    entities[0]->getJoints()[6]->connect(entities[2], glm::vec3(0.0f, 0.23f, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
 
     TerrainGenerator generator(67);
     World world(8192, generator, tex_cache);
@@ -112,6 +116,44 @@ int main() {
 
     TextRenderer::init();
     TextRenderer text_renderer("assets/fonts/OpenSans-Regular.ttf", 18.0f, w, h);
+
+
+    GLuint asphalt_diffuse = tex_cache.get("assets/asphalt/diffuse.jpg");
+    GLuint asphalt_specular = tex_cache.getColor(glm::vec3(0.05f));
+    GLuint asphalt_normal = tex_cache.get("assets/asphalt/normal.jpg");
+    GLuint asphalt_shininess = tex_cache.get("assets/asphalt/shininess.jpg");
+    GLuint asphalt_ao = tex_cache.getColor(glm::vec3(1.0f));
+
+    Material asphalt = Material(asphalt_diffuse, asphalt_specular, asphalt_normal, asphalt_shininess, asphalt_ao, 1.0f);
+
+    std::vector<Vertex> vertices = {
+        {-16, 0, -1200, 0, 1, 0, -5, -375},
+        { 16, 0, -1200, 0, 1, 0,  5, -375},
+        { 16, 0,  1200, 0, 1, 0,  5,  375},
+        {-16, 0,  1200, 0, 1, 0, -5,  375}
+    };
+
+    std::vector<Triangle> triangles = {
+        {0, 2, 1},
+        {0, 3, 2}
+    };
+
+    Mesh runway = Mesh(vertices, triangles, asphalt);
+
+
+    GLuint asphalt_specular_paint = tex_cache.getColor(glm::vec3(0.1f));
+    GLuint asphalt_diffuse_paint = tex_cache.get("assets/asphalt/diffuse_paint.jpg");
+
+    Material asphalt_paint = Material(asphalt_diffuse_paint, asphalt_specular_paint, asphalt_normal, asphalt_shininess, asphalt_ao, 1.0f);
+
+    std::vector<Vertex> vertices2 = {
+        {-0.5, 0, -15, 0, 1, 0, -0.15625, -4.6875},
+        { 0.5, 0, -15, 0, 1, 0,  0.15625, -4.6875},
+        { 0.5, 0,  15, 0, 1, 0,  0.15625,  4.6875},
+        {-0.5, 0,  15, 0, 1, 0, -0.15625,  4.6875}
+    };
+    
+    Mesh marking = Mesh(vertices2, triangles, asphalt_paint);
 
     
     AircraftControls controls;
@@ -265,11 +307,19 @@ int main() {
     // Opaque rendering
         glEnable(GL_CULL_FACE);
 
+        world.draw(shader, view_data.view_matrix, view_data.projection_matrix);
+
+        glDisable(GL_DEPTH_TEST);
+        runway.render(shader, glm::mat4(1.0f), view_data.view_matrix, view_data.projection_matrix);
+        for (int i = -19; i < 20; i++) {
+            marking.render(shader, glm::translate(glm::mat4(1.0f), glm::vec3(0, 0, i * 60)), view_data.view_matrix, view_data.projection_matrix); 
+        }
+        // marking.render(shader, glm::translate(glm::mat4(1.0f), glm::vec3(0, 0, -1150)), view_data.view_matrix, view_data.projection_matrix); 
+        glEnable(GL_DEPTH_TEST);
+
         for (Entity* entity : entities) {
             if (entity) entity->drawOpaque(shader, view_data.view_matrix, view_data.projection_matrix);
         }
-
-        world.draw(shader, view_data.view_matrix, view_data.projection_matrix);
 
 
     // Transparent rendering

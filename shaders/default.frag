@@ -33,16 +33,17 @@ struct Material {
     sampler2D specular;
     sampler2D normal;
     sampler2D glossiness;
+    sampler2D ao;
     float opacity;
 };
 
 uniform Material material;
 
-vec3 computeParallelLigth(ParallelLight light, vec3 norm, vec3 viewDir, vec3 tex_diffuse, vec3 tex_specular, float glossiness) {
+vec3 computeParallelLigth(ParallelLight light, vec3 norm, vec3 viewDir, vec3 tex_diffuse, vec3 tex_specular, float glossiness, float tex_ao) {
     vec3 reflectDir = reflect(-light.dir, norm);
 
     // Ambient
-    vec3 ambient = light.ambient * tex_diffuse;
+    vec3 ambient = light.ambient * tex_diffuse * tex_ao;
 
     // Diffuse
     float diff = max(dot(norm, light.dir), 0.0);
@@ -55,7 +56,7 @@ vec3 computeParallelLigth(ParallelLight light, vec3 norm, vec3 viewDir, vec3 tex
     return ambient + diffuse + specular;
 }
 
-vec3 computeLigth(Light light, vec3 norm, vec3 viewDir, vec3 tex_diffuse, vec3 tex_specular, float glossiness) {
+vec3 computeLigth(Light light, vec3 norm, vec3 viewDir, vec3 tex_diffuse, vec3 tex_specular, float glossiness, float tex_ao) {
     vec3 lightDir = normalize(light.pos - FragPos);
     vec3 halfwayDir = normalize(lightDir + viewDir);
 
@@ -65,7 +66,7 @@ vec3 computeLigth(Light light, vec3 norm, vec3 viewDir, vec3 tex_diffuse, vec3 t
     if (attenuation < (1.0f / 256.0f)) return vec3(0.0f);
 
     // Ambient
-    vec3 ambient = light.ambient * tex_diffuse;
+    vec3 ambient = light.ambient * tex_diffuse * tex_ao;
 
     // Diffuse
     float diff = max(dot(norm, lightDir), 0.0);
@@ -86,14 +87,15 @@ void main() {
 
     vec3 tex_diffuse = texture(material.diffuse, uv).rgb;
     vec3 tex_specular = texture(material.specular, uv).rgb;
+    float tex_ao = texture(material.ao, uv).r;
     
     float glossiness = pow(2, 8 * texture(material.glossiness, uv).r);
     
     vec3 viewDir = normalize(cameraPos - FragPos);
 
-    vec3 color = computeParallelLigth(parallelLight, norm, viewDir, tex_diffuse, tex_specular, glossiness);
+    vec3 color = computeParallelLigth(parallelLight, norm, viewDir, tex_diffuse, tex_specular, glossiness, tex_ao);
     for (int i = 0; i < lightCount; i++) {
-        color += computeLigth(lights[i], norm, viewDir, tex_diffuse, tex_specular, glossiness);
+        color += computeLigth(lights[i], norm, viewDir, tex_diffuse, tex_specular, glossiness, tex_ao);
     }
     FragColor = vec4(color, material.opacity);
 }

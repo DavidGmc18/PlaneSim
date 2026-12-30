@@ -5,11 +5,12 @@ World::World(int world_size, TerrainGenerator& generator, TextureCache& cache): 
     mesh.triangles.resize(UNIT_COUNT * UNIT_COUNT * 2);
 
     GLuint grass_diffuse = cache.get("assets/grass/diffuse.jpg");
-    GLuint grass_specular = cache.getColor(glm::vec3(0.1f)); //cache.get("assets/grass/specular.jpg");
+    GLuint grass_specular = cache.getColor(glm::vec3(0.02f));
     GLuint grass_normal = cache.get("assets/grass/normal.jpg");
     GLuint grass_shininess = cache.get("assets/grass/shininess.jpg");
+    GLuint grass_ao = cache.get("assets/grass/ao.jpg");
 
-    mesh.material = Material(grass_diffuse, grass_specular, grass_normal, grass_shininess, 1.0f);
+    mesh.material = Material(grass_diffuse, grass_specular, grass_normal, grass_shininess, grass_ao, 1.0f);
 
     // Vertices
     for (int i = 0; i < (UNIT_COUNT + 1); i++) {

@@ -1,5 +1,7 @@
 #include "Model.hpp"
+#include <assimp/material.h>
 #include <assimp/postprocess.h>
+#include <assimp/types.h>
 
 Model::Model(std::string path, TextureCache& cache, bool flip_UVs) {
     Assimp::Importer import;
@@ -52,7 +54,6 @@ void Model::processNode(aiNode *node, const aiScene *scene, TextureCache& cache)
 Mesh Model::processMesh(aiMesh *mesh, const aiScene *scene, TextureCache& cache) {
     std::vector<Vertex> vertices;
     std::vector<Triangle> triangles;
-    Material material;
 
     // vertices
     for(unsigned int i = 0; i < mesh->mNumVertices; i++) {
@@ -104,7 +105,7 @@ Mesh Model::processMesh(aiMesh *mesh, const aiScene *scene, TextureCache& cache)
     }
 
     // Materials
-    material = loadMaterial(scene->mMaterials[mesh->mMaterialIndex], cache);
+    Material material = loadMaterial(scene->mMaterials[mesh->mMaterialIndex], cache);
 
     return Mesh(vertices, triangles, material);
 }
@@ -116,7 +117,7 @@ Material Model::loadMaterial(aiMaterial* mat, TextureCache& cache) {
     if (!material.diffuse) {
         glm::vec3 color(0, 0, 0);
         aiColor3D ai_color;
-        if (AI_SUCCESS ==  mat->Get(AI_MATKEY_COLOR_DIFFUSE, ai_color)) {
+        if (AI_SUCCESS == mat->Get(AI_MATKEY_COLOR_DIFFUSE, ai_color)) {
             color.r = ai_color.r;
             color.g = ai_color.g;
             color.b = ai_color.b;
@@ -128,7 +129,7 @@ Material Model::loadMaterial(aiMaterial* mat, TextureCache& cache) {
     if (!material.specular) {
         glm::vec3 color(0, 0, 0);
         aiColor3D ai_color;
-        if (AI_SUCCESS ==  mat->Get(AI_MATKEY_COLOR_SPECULAR, ai_color)) {
+        if (AI_SUCCESS == mat->Get(AI_MATKEY_COLOR_SPECULAR, ai_color)) {
             color.r = ai_color.r;
             color.g = ai_color.g;
             color.b = ai_color.b;
@@ -145,12 +146,17 @@ Material Model::loadMaterial(aiMaterial* mat, TextureCache& cache) {
     if (!material.glossiness) {
         glm::vec3 color(0, 0, 0);
         float ai_float;
-        if (AI_SUCCESS ==  mat->Get(AI_MATKEY_SHININESS, ai_float)) {
+        if (AI_SUCCESS == mat->Get(AI_MATKEY_SHININESS, ai_float)) {
             color.r = ai_float;
             color.g = ai_float;
             color.b = ai_float;
         }
         material.glossiness = cache.getColor(color);
+    }
+
+    material.ao = getTexture(mat, cache, aiTextureType_AMBIENT_OCCLUSION);
+    if (!material.ao) {
+        material.ao = cache.getScalar(1.0f);
     }
 
     float opacity = 1.0f;

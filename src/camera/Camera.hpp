@@ -21,8 +21,8 @@ struct ViewData {
 
 class Camera {
 protected:
-    static constexpr float MIN_DST = 0.001f;
-    static constexpr float MAX_DST = 1<<20; // ~1024km
+    static constexpr float MIN_DST = 0.01f;
+    static constexpr float MAX_DST = 1<<16; // ~65km
     static constexpr float DEFAULT_FOV = 90.0f;
     float fov = DEFAULT_FOV;
 

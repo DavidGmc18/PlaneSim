@@ -90,7 +90,7 @@ int main() {
     TextureCache tex_cache;
 
 
-    ParallelLight sun(glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.3f), glm::vec3(0.5f), glm::vec3(1.5f));
+    ParallelLight sun(glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.3f), glm::vec3(0.5f), glm::vec3(1.0f));
 
 
     std::vector<Entity*> entities;
@@ -126,17 +126,24 @@ int main() {
 
     Material asphalt = Material(asphalt_diffuse, asphalt_specular, asphalt_normal, asphalt_shininess, asphalt_ao, 1.0f);
 
-    std::vector<Vertex> vertices = {
-        {-16, 0, -1200, 0, 1, 0, -5, -375},
-        { 16, 0, -1200, 0, 1, 0,  5, -375},
-        { 16, 0,  1200, 0, 1, 0,  5,  375},
-        {-16, 0,  1200, 0, 1, 0, -5,  375}
-    };
+    std::vector<Vertex> vertices;
+    std::vector<Triangle> triangles;
 
-    std::vector<Triangle> triangles = {
-        {0, 2, 1},
-        {0, 3, 2}
-    };
+    for (int i = 0; i <= 150; i++) {
+        float z = -1200.0f + i * 16;
+        float v = -375.0f + i * 5;
+        vertices.push_back({-16, 0, z, 0, 1, 0, -5, v});
+        vertices.push_back({  0, 0, z, 0, 1, 0,  0, v});
+        vertices.push_back({ 16, 0, z, 0, 1, 0,  5, v});
+    }
+
+    for (unsigned i = 0; i < 150; i++) {
+        unsigned a = 3 * i;
+        triangles.push_back({a,     a + 4, a + 1});
+        triangles.push_back({a,     a + 3, a + 4});
+        triangles.push_back({a + 1, a + 5, a + 2});
+        triangles.push_back({a + 1, a + 4, a + 5});
+    }
 
     Mesh runway = Mesh(vertices, triangles, asphalt);
 
@@ -152,8 +159,12 @@ int main() {
         { 0.5, 0,  15, 0, 1, 0,  0.15625,  4.6875},
         {-0.5, 0,  15, 0, 1, 0, -0.15625,  4.6875}
     };
+    std::vector<Triangle> triangles2 = {
+        {0, 2, 1},
+        {0, 3, 2}
+    };
     
-    Mesh marking = Mesh(vertices2, triangles, asphalt_paint);
+    Mesh marking = Mesh(vertices2, triangles2, asphalt_paint);
 
     
     AircraftControls controls;
@@ -309,13 +320,19 @@ int main() {
 
         world.draw(shader, view_data.view_matrix, view_data.projection_matrix);
 
-        glDisable(GL_DEPTH_TEST);
-        runway.render(shader, glm::mat4(1.0f), view_data.view_matrix, view_data.projection_matrix);
+        glDepthFunc(GL_LEQUAL);
+        glDepthMask(GL_FALSE);
+        glEnable(GL_POLYGON_OFFSET_FILL);
+        glPolygonOffset(-1.0f, -1.0f);
+
+        runway.render(shader, glm::translate(glm::mat4(1.0f), glm::vec3(0, 0.05, 0)), view_data.view_matrix, view_data.projection_matrix);
         for (int i = -19; i < 20; i++) {
-            marking.render(shader, glm::translate(glm::mat4(1.0f), glm::vec3(0, 0, i * 60)), view_data.view_matrix, view_data.projection_matrix); 
+            marking.render(shader, glm::translate(glm::mat4(1.0f), glm::vec3(0, 0.05, i * 60)), view_data.view_matrix, view_data.projection_matrix); 
         }
-        // marking.render(shader, glm::translate(glm::mat4(1.0f), glm::vec3(0, 0, -1150)), view_data.view_matrix, view_data.projection_matrix); 
-        glEnable(GL_DEPTH_TEST);
+
+        glDisable(GL_POLYGON_OFFSET_FILL);
+        glDepthMask(GL_TRUE);
+        glDepthFunc(GL_LESS);
 
         for (Entity* entity : entities) {
             if (entity) entity->drawOpaque(shader, view_data.view_matrix, view_data.projection_matrix);

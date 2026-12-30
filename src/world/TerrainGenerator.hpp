@@ -3,7 +3,7 @@
 #include <FastNoiseLite/FastNoiseLite.h>
 
 class TerrainGenerator {
-    FastNoiseLite noise;
+    FastNoiseLite n1;
 
 public:
     TerrainGenerator(int seed);
